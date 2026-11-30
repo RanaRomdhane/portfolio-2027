@@ -1,0 +1,42 @@
+{
+  "name": "portfolio-2027",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/asset-manifest.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/asset-manifest.mjs",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "node scripts/asset-manifest.mjs && next typegen && tsc --noEmit",
+    "build:sprite": "node scripts/build-sprite.mjs",
+    "gen:tour": "tsx scripts/gen-tour-audio.ts",
+    "optimize": "node scripts/optimize-images.mjs && node scripts/cursor-prep.mjs",
+    "cursor:prep": "node scripts/cursor-prep.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "motion": "^14.14.0",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "server-only": "^0.0.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
+    "ffmpeg-static": "^5.3.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}
