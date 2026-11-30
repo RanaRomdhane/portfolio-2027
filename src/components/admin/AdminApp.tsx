@@ -11,6 +11,9 @@ export default function AdminApp({ adminEmail }: { adminEmail: string }) {
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"password" | "link">("password");
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [posts, setPosts] = useState<EditablePost[]>([]);
   const [editing, setEditing] = useState<EditablePost | "new" | null>(null);
@@ -38,19 +41,27 @@ export default function AdminApp({ adminEmail }: { adminEmail: string }) {
     if (isAdmin) load();
   }, [isAdmin, load]);
 
-  async function sendLink(e: React.FormEvent) {
+  async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
     if (adminEmail && email.trim().toLowerCase() !== adminEmail) {
       setErr("This address can't edit the blog.");
       return;
     }
-    const { error } = await supabaseBrowser().auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: `${location.origin}/admin` },
-    });
-    if (error) setErr(error.message);
-    else setSent(true);
+    setBusy(true);
+    const sb = supabaseBrowser();
+    if (mode === "password") {
+      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) setErr(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
+    } else {
+      const { error } = await sb.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: `${location.origin}/admin`, shouldCreateUser: false },
+      });
+      if (error) setErr(error.message.includes("rate limit") ? "Too many emails sent this hour. Use your password, or try again later." : error.message);
+      else setSent(true);
+    }
+    setBusy(false);
   }
 
   const shell = (children: React.ReactNode) => (
@@ -87,9 +98,26 @@ export default function AdminApp({ adminEmail }: { adminEmail: string }) {
 
   if (!session) {
     return shell(
-      <form onSubmit={sendLink} className="card mx-auto max-w-md p-6">
+      <form onSubmit={signIn} className="card mx-auto max-w-md p-6">
         <h1 className="text-3xl">Hi Rana</h1>
-        <p className="mt-2 text-muted">Get a one-time sign-in link by email.</p>
+        <div className="mt-4 flex rounded-full border border-line p-1" role="tablist" aria-label="Sign-in method">
+          {(["password", "link"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => {
+                setMode(m);
+                setErr("");
+                setSent(false);
+              }}
+              className={`flex-1 rounded-full py-1.5 text-sm font-bold ${mode === m ? "bg-ink text-white" : "text-muted"}`}
+            >
+              {m === "password" ? "Password" : "Email link"}
+            </button>
+          ))}
+        </div>
         <label className="mt-5 block text-sm font-bold">
           Email
           <input
@@ -97,12 +125,29 @@ export default function AdminApp({ adminEmail }: { adminEmail: string }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
+            autoComplete="username"
             className="mt-1.5 w-full rounded-2xl border border-line px-4 py-3 text-[16px] outline-none focus:border-rose"
           />
         </label>
-        <button className="btn btn-primary mt-4 w-full">Email me a sign-in link</button>
-        {sent && <p className="mt-3 text-sm font-semibold text-emerald-700">Check your inbox and open the link on this device.</p>}
+        {mode === "password" ? (
+          <label className="mt-4 block text-sm font-bold">
+            Password
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              className="mt-1.5 w-full rounded-2xl border border-line px-4 py-3 text-[16px] outline-none focus:border-rose"
+            />
+          </label>
+        ) : (
+          <p className="mt-3 text-sm text-muted">We email you a one-time link. Open it in this same browser.</p>
+        )}
+        <button className="btn btn-primary mt-5 w-full" disabled={busy}>
+          {busy ? "…" : mode === "password" ? "Sign in" : "Email me a sign-in link"}
+        </button>
+        {sent && <p className="mt-3 text-sm font-semibold text-emerald-700">Check your inbox and open the link in this browser.</p>}
         {err && <p className="mt-3 text-sm font-semibold text-rose-deep">{err}</p>}
       </form>,
     );
