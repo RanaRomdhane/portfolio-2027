@@ -39,7 +39,7 @@ export default function Hero({ locale, t }: { locale: Locale; t: Dict["hero"] })
           </p>
         </div>
         <div className="relative min-h-[380px] lg:min-h-[520px]">
-          <Stickers items={stickers} />
+          <Stickers items={stickers} className="z-20" />
           <div className="relative z-10 pt-6">
             <CursorHero manifest={heroManifest as SpriteManifest | null} hint={t.hint} hintTouch={t.hintTouch} alt={t.bunAlt} />
           </div>
