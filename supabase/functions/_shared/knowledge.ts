@@ -1,6 +1,5 @@
-import "server-only";
-import { certifications, education, experience, paper, profile, publications, skillPhases } from "@/content/profile";
-import { caseStudies, miniProjects } from "@/content/projects";
+import { certifications, education, experience, paper, profile, publications, skillPhases } from "./content/profile.ts";
+import { caseStudies, miniProjects } from "./content/projects.ts";
 
 /** Plain-text profile the assistant is allowed to use. Built from the same content as the page. */
 export function buildKnowledge(extra = ""): string {

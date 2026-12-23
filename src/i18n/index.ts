@@ -135,6 +135,7 @@ export const ui = {
       sending: "Sending…",
       sent: "Sent! I'll get back to you soon.",
       error: "That didn't go through. Please email me directly instead.",
+      direct: "The contact form opens your email app — or write to ranaromdhane1@gmail.com.",
     },
     footer: { made: "Made with love & carrots", top: "Back to top" },
     guide: {
@@ -295,6 +296,7 @@ export const ui = {
       sending: "Envoi…",
       sent: "Envoyé ! Je vous réponds très vite.",
       error: "L'envoi a échoué. Écrivez-moi directement par e-mail.",
+      direct: "Le formulaire ouvre votre application d'e-mail — ou écrivez à ranaromdhane1@gmail.com.",
     },
     footer: { made: "Fait avec amour et des carottes", top: "Retour en haut" },
     guide: {

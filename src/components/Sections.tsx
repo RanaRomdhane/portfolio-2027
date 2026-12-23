@@ -5,6 +5,7 @@ import { pick } from "@/i18n";
 import { certifications, education, experience, paper, profile, publications, skillPhases, stats } from "@/content/profile";
 import { caseStudies, miniProjects } from "@/content/projects";
 import { assetOrNull, hasAsset } from "@/lib/assets";
+import { withBase } from "@/lib/paths";
 import { getRepos } from "@/lib/github";
 import { listPosts } from "@/lib/posts";
 import PostCard from "./PostCard";
@@ -276,7 +277,10 @@ export function CaseStudies({ t, locale }: { t: Dict["work"]; locale: Locale }) 
         <Head eyebrow={t.eyebrow} num="05" title={t.title} />
         <div className="mt-10 grid gap-10">
           {caseStudies.map((c, idx) => {
-            const items = c.gallery.filter((g) => hasAsset(g.src)).map((g) => ({ src: g.src, caption: pick(g.caption, locale) }));
+            const items = c.gallery.flatMap((g) => {
+              const src = assetOrNull(g.src);
+              return src ? [{ src, caption: pick(g.caption, locale) }] : [];
+            });
             const flip = idx % 2 === 1;
             return (
               <article key={c.id} className={`card reveal grid gap-8 overflow-hidden p-5 sm:p-8 lg:grid-cols-2 ${flip ? "lg:[&>*:first-child]:order-2" : ""}`}>
@@ -457,23 +461,26 @@ export function Education({ t, locale }: { t: Dict["education"]; locale: Locale 
           <div className="reveal">
             <h3 className="hand text-3xl">{t.writing}</h3>
             <ul className="mt-4 grid gap-3">
-              {publications.map((p) => (
-                <li key={p.title}>
-                  <a href={p.url} target="_blank" rel="noreferrer" className="card lift flex items-center gap-4 p-5 no-underline" data-cursor="read">
-                    {assetOrNull(p.sticker) ? (
-                      <Image src={p.sticker} alt="" width={84} height={84} className="h-[84px] w-[84px] shrink-0 -rotate-6 object-contain" />
-                    ) : (
-                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-lilac/50">
-                        <Icon name="file" size={24} />
+              {publications.map((p) => {
+                const sticker = assetOrNull(p.sticker);
+                return (
+                  <li key={p.title}>
+                    <a href={p.url} target="_blank" rel="noreferrer" className="card lift flex items-center gap-4 p-5 no-underline" data-cursor="read">
+                      {sticker ? (
+                        <Image src={sticker} alt="" width={84} height={84} className="h-[84px] w-[84px] shrink-0 -rotate-6 object-contain" />
+                      ) : (
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-lilac/50">
+                          <Icon name="file" size={24} />
+                        </span>
+                      )}
+                      <span>
+                        <span className="block font-[family-name:var(--font-display)] text-lg italic leading-snug">“{p.title}”</span>
+                        <span className="mt-1 block text-xs text-muted">{pick(p.venue, locale)}</span>
                       </span>
-                    )}
-                    <span>
-                      <span className="block font-[family-name:var(--font-display)] text-lg italic leading-snug">“{p.title}”</span>
-                      <span className="mt-1 block text-xs text-muted">{pick(p.venue, locale)}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
+                    </a>
+                  </li>
+                );
+              })}
               <li className="card p-5">
                 <ul className="grid gap-3">
                   {profile.languages.map((l) => {
@@ -540,6 +547,7 @@ export function Contact({ t, locale }: { t: Dict["contact"]; locale: Locale }) {
             <div className="mt-8">
               <ContactForm t={t} />
             </div>
+
           </div>
           <aside className="relative">
             <div className="card relative p-4 text-center sm:p-6 lg:rotate-[1.5deg]">
@@ -582,7 +590,7 @@ export function Footer({ t, locale }: { t: Dict["footer"]; locale: Locale }) {
         <p>
           © {new Date().getFullYear()} Rana Romdhane · {t.made}
         </p>
-        <a href={`/${locale}#top`} className="link-u inline-flex min-h-11 items-center">
+        <a href={withBase(`/${locale}#top`)} className="link-u inline-flex min-h-11 items-center">
           {t.top} ↑
         </a>
       </div>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Rana Romdhane · Portfolio</title>
+    <meta http-equiv="refresh" content="0; url=en/" />
+    <script>
+      (function () {
+        var locale = "";
+        try {
+          var m = document.cookie.match(/(?:^|;\s*)locale=(en|fr)/);
+          if (m) locale = m[1];
+          if (!locale) {
+            var saved = localStorage.getItem("locale");
+            if (saved === "en" || saved === "fr") locale = saved;
+          }
+        } catch (e) {}
+        if (!locale) {
+          var lang = (navigator.language || navigator.userLanguage || "en").toLowerCase();
+          locale = lang.indexOf("fr") === 0 ? "fr" : "en";
+        }
+        var base = location.pathname.replace(/index\.html$/, "");
+        if (base.charAt(base.length - 1) !== "/") base += "/";
+        location.replace(base + locale + "/" + location.search + location.hash);
+      })();
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center">
+    <p>Redirecting to the portfolio… / Redirection vers le portfolio…</p>
+    <p><a href="en/">English</a> · <a href="fr/">Français</a></p>
+  </body>
+</html>

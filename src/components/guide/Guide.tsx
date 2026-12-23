@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dict, Locale } from "@/i18n";
+import { apiHeaders, apiUrl, normalizePathname } from "@/lib/paths";
 import { ping, useSound } from "@/lib/sound";
 import BunnySvg from "../BunnySvg";
 import Icon from "../Icon";
@@ -26,11 +27,14 @@ export default function Guide({
   idleVideo: string | null;
   talkVideo: string | null;
 }) {
+  const chatUrl = apiUrl("chat");
+  const sttUrl = apiUrl("stt");
+  const chatOn = !!chatUrl;
   const sound = useSound();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = normalizePathname(usePathname());
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"tour" | "chat">("chat");
+  const [tab, setTab] = useState<"tour" | "chat">(chatOn ? "chat" : "tour");
   const [bubble, setBubble] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [step, setStep] = useState(-1);
@@ -78,7 +82,7 @@ export default function Guide({
       const tabWanted = (e as CustomEvent<{ tab: "chat" | "tour" }>).detail?.tab ?? "chat";
       setBubble(false);
       setOpen(true);
-      if (tabWanted === "tour") startTour();
+      if (tabWanted === "tour" || !chatOn) startTour();
       else {
         setTab("chat");
         setTimeout(() => inputRef.current?.focus(), 50);
@@ -136,9 +140,10 @@ export default function Guide({
     stopSpeaking();
     let reply = "";
     try {
-      const res = await fetch("/api/chat", {
+      if (!chatUrl) throw new Error("offline");
+      const res = await fetch(chatUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ messages: next }),
       });
       if (!res.ok || !res.body) {
@@ -178,9 +183,10 @@ export default function Guide({
         stream.getTracks().forEach((tr) => tr.stop());
         setRec("stt");
         try {
+          if (!sttUrl) throw new Error("offline");
           const fd = new FormData();
           fd.append("audio", new Blob(chunks, { type: mr.mimeType || "audio/webm" }), "voice.webm");
-          const res = await fetch("/api/stt", { method: "POST", body: fd });
+          const res = await fetch(sttUrl, { method: "POST", headers: apiHeaders(), body: fd });
           const j = (await res.json()) as { text?: string; error?: string };
           if (j.text) await send(j.text);
           else setErr(t.errHear);
@@ -233,16 +239,18 @@ export default function Guide({
             >
               {t.tour}
             </button>
-            <button
-              className="btn btn-ghost !min-h-9 !px-4 !text-sm"
-              onClick={() => {
-                setBubble(false);
-                setOpen(true);
-                setTab("chat");
-              }}
-            >
-              {t.ask}
-            </button>
+            {chatOn && (
+              <button
+                className="btn btn-ghost !min-h-9 !px-4 !text-sm"
+                onClick={() => {
+                  setBubble(false);
+                  setOpen(true);
+                  setTab("chat");
+                }}
+              >
+                {t.ask}
+              </button>
+            )}
             <button className="px-2 text-sm font-semibold text-muted underline" onClick={() => setBubble(false)}>
               {t.later}
             </button>
@@ -272,21 +280,23 @@ export default function Guide({
               <Icon name="x" />
             </button>
           </header>
-          <div className="flex gap-1 border-b border-line p-1.5" role="tablist">
-            {(["tour", "chat"] as const).map((k) => (
-              <button
-                key={k}
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => (k === "tour" ? (step < 0 ? startTour() : setTab("tour")) : setTab("chat"))}
-                className={`flex-1 rounded-full py-1.5 text-sm font-bold transition ${tab === k ? "bg-ink text-white" : "text-muted hover:bg-blush/50"}`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon name={k === "tour" ? "map" : "chat"} size={15} /> {k === "tour" ? t.tour : t.ask}
-                </span>
-              </button>
-            ))}
-          </div>
+          {chatOn && (
+            <div className="flex gap-1 border-b border-line p-1.5" role="tablist">
+              {(["tour", "chat"] as const).map((k) => (
+                <button
+                  key={k}
+                  role="tab"
+                  aria-selected={tab === k}
+                  onClick={() => (k === "tour" ? (step < 0 ? startTour() : setTab("tour")) : setTab("chat"))}
+                  className={`flex-1 rounded-full py-1.5 text-sm font-bold transition ${tab === k ? "bg-ink text-white" : "text-muted hover:bg-blush/50"}`}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon name={k === "tour" ? "map" : "chat"} size={15} /> {k === "tour" ? t.tour : t.ask}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {tab === "tour" ? (
             <div className="flex flex-1 flex-col p-5">
@@ -314,7 +324,8 @@ export default function Guide({
                     className="btn btn-primary !min-h-10 !px-4 !text-sm"
                     onClick={() => {
                       goStep(-1);
-                      setTab("chat");
+                      if (chatOn) setTab("chat");
+                      else setOpen(false);
                     }}
                   >
                     {t.done}
@@ -419,7 +430,7 @@ export default function Guide({
           setOpen((o) => !o);
         }}
         aria-expanded={open}
-        aria-label={`${t.name}: ${t.ask}`}
+        aria-label={`${t.name}: ${chatOn ? t.ask : t.tour}`}
         className="group relative rounded-full border-4 border-white shadow-[0_10px_30px_-8px_rgba(232,102,143,.6)] transition hover:-translate-y-1"
         data-cursor="hi!"
       >

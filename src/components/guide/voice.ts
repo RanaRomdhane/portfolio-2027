@@ -2,6 +2,8 @@
 
 /** One shared audio channel for Bun: tour lines, chat replies, and a browser-voice fallback. */
 
+import { apiHeaders, apiUrl } from "@/lib/paths";
+
 let audio: HTMLAudioElement | null = null;
 let currentUrl: string | null = null;
 let onChange: ((speaking: boolean) => void) | null = null;
@@ -71,18 +73,21 @@ export function speakable(text: string): string {
 }
 
 /**
- * Speaks a line. Order: pre-generated mp3 (if given) → Rana's cloned voice via /api/tts → browser voice.
+ * Speaks a line. Order: pre-generated mp3 (if given) → Rana's cloned voice via the Supabase Edge Function → browser voice.
  */
 export async function speak(text: string, lang: string, preRendered?: string | null): Promise<void> {
   stopSpeaking();
   const my = ++token;
   if (preRendered && (await playSrc(preRendered, my))) return;
   if (my !== token) return;
+  // Voice replies: pre-generated mp3 first, then the cloned voice via the tts Edge Function when an API backend is configured.
   try {
     onChange?.(true);
-    const res = await fetch("/api/tts", {
+    const tts = apiUrl("tts");
+    if (!tts) throw new Error("no-api");
+    const res = await fetch(tts, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ text: speakable(text) }),
     });
     if (my !== token) return;

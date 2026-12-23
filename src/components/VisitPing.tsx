@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { apiHeaders, apiUrl } from "@/lib/paths";
 
 /** Sends one anonymous "someone visited" ping per browser session (for the Telegram bot). */
 export default function VisitPing() {
   useEffect(() => {
+    const url = apiUrl("visit");
+    if (!url) return;
     try {
       if (sessionStorage.getItem("visit_pinged")) return;
       sessionStorage.setItem("visit_pinged", "1");
@@ -22,7 +25,7 @@ export default function VisitPing() {
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       setTimeout(() => {
-        fetch("/api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+        fetch(url, { method: "POST", headers: apiHeaders({ "Content-Type": "application/json" }), body, keepalive: true }).catch(() => {});
       }, 1500);
     } catch {
       /* never break the page */

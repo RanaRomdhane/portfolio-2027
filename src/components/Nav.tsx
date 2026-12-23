@@ -6,17 +6,18 @@ import { useEffect, useState } from "react";
 import type { Dict, Locale } from "@/i18n";
 import Icon from "./Icon";
 import { openGuide, setSound, useSound } from "@/lib/sound";
+import { normalizePathname, withBase } from "@/lib/paths";
 
 /** Tiny round Bun portrait used inside buttons. */
 export function BunAvatar() {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/stickers/bunny-waving.webp" alt="" width={24} height={24} className="-ml-1 h-6 w-6 rounded-full bg-white object-cover object-top" />
+    <img src={withBase("/stickers/bunny-waving.webp")} alt="" width={24} height={24} className="-ml-1 h-6 w-6 rounded-full bg-white object-cover object-top" />
   );
 }
 
 export default function Nav({ locale, t }: { locale: Locale; t: Dict["nav"] }) {
-  const pathname = usePathname() || `/${locale}`;
+  const pathname = normalizePathname(usePathname() || `/${locale}`);
   const sound = useSound();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -71,6 +72,11 @@ export default function Nav({ locale, t }: { locale: Locale; t: Dict["nav"] }) {
   const switchHref = pathname.replace(/^\/(en|fr)(?=\/|$)/, `/${other}`);
   const rememberLocale = () => {
     document.cookie = `locale=${other}; path=/; max-age=31536000; samesite=lax`;
+    try {
+      localStorage.setItem("locale", other);
+    } catch {
+      /* private mode */
+    }
   };
 
   return (
@@ -83,7 +89,7 @@ export default function Nav({ locale, t }: { locale: Locale; t: Dict["nav"] }) {
       >
         <Link href={`/${locale}`} className="mr-auto flex min-w-0 items-center gap-2 no-underline" aria-label="Rana Romdhane, home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-mark.webp" alt="" width={40} height={40} className="h-10 w-10 object-contain transition-transform duration-300 hover:-rotate-6" />
+          <img src={withBase("/brand/logo-mark.webp")} alt="" width={40} height={40} className="h-10 w-10 object-contain transition-transform duration-300 hover:-rotate-6" />
           <span className="hidden whitespace-nowrap font-[family-name:var(--font-display)] text-[15px] font-semibold tracking-tight min-[370px]:inline sm:text-lg">Rana Romdhane</span>
         </Link>
 

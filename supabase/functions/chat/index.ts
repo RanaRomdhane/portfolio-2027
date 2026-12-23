@@ -1,9 +1,7 @@
-import { buildKnowledge } from "@/lib/knowledge";
-import { listPosts } from "@/lib/posts";
-import { clientIp, env, rateLimit } from "@/lib/server";
-
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+import { buildKnowledge } from "../_shared/knowledge.ts";
+import { corsHeaders, json, preflight } from "../_shared/http.ts";
+import { listPosts } from "../_shared/posts.ts";
+import { clientIp, env, rateLimit } from "../_shared/server.ts";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
@@ -72,22 +70,26 @@ async function callGroq(key: string, model: string, system: string, messages: Ch
   });
 }
 
-export async function POST(req: Request) {
+Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, { status: 405 });
+
   if (!rateLimit(`chat:${clientIp(req)}`, 15, 60_000)) {
-    return Response.json({ error: "Too many messages. Take a breath and try again in a minute." }, { status: 429 });
+    return json({ error: "Too many messages. Take a breath and try again in a minute." }, { status: 429 });
   }
   const key = env("GROQ_API_KEY");
-  if (!key) return Response.json({ error: "The assistant is not switched on yet." }, { status: 503 });
+  if (!key) return json({ error: "The assistant is not switched on yet." }, { status: 503 });
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "Invalid request." }, { status: 400 });
+    return json({ error: "Invalid request." }, { status: 400 });
   }
   const messages = sanitize((body as { messages?: unknown })?.messages);
   if (!messages.length || messages[messages.length - 1].role !== "user") {
-    return Response.json({ error: "Ask me something first." }, { status: 400 });
+    return json({ error: "Ask me something first." }, { status: 400 });
   }
 
   const system = await systemPrompt();
@@ -112,7 +114,7 @@ export async function POST(req: Request) {
     }
   }
   if (!upstream?.body) {
-    return Response.json({ error: "My brain is busy right now. Please try again in a moment." }, { status: 502 });
+    return json({ error: "My brain is busy right now. Please try again in a moment." }, { status: 502 });
   }
 
   // Convert the provider's server-sent events into a plain text stream for the browser.
@@ -122,26 +124,68 @@ export async function POST(req: Request) {
   let buffer = "";
 
   const stream = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const { done, value } = await reader.read();
-      if (done) {
-        controller.close();
-        return;
-      }
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        const l = line.trim();
-        if (!l.startsWith("data:")) continue;
-        const data = l.slice(5).trim();
-        if (data === "[DONE]") continue;
+    async start(controller) {
+      let closed = false;
+      const close = async () => {
+        if (closed) return;
+        closed = true;
         try {
-          const json = JSON.parse(data) as { choices?: { delta?: { content?: string } }[] };
-          const chunk = json.choices?.[0]?.delta?.content;
+          await reader.cancel();
+        } catch {
+          /* already closed */
+        }
+        try {
+          controller.close();
+        } catch {
+          /* already closed */
+        }
+      };
+      // Returns true when the provider signalled the end of the stream.
+      const handleLine = (raw: string): boolean => {
+        const l = raw.trim();
+        if (!l.startsWith("data:")) return false;
+        const data = l.slice(5).trim();
+        if (data === "[DONE]") return true;
+        try {
+          const parsed = JSON.parse(data) as { choices?: { delta?: { content?: string } }[] };
+          const chunk = parsed.choices?.[0]?.delta?.content;
           if (chunk) controller.enqueue(encoder.encode(chunk));
         } catch {
           /* ignore partial lines */
+        }
+        return false;
+      };
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          for (const line of lines) {
+            if (handleLine(line)) {
+              await close();
+              return;
+            }
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          for (const line of buffer.split("\n")) {
+            if (handleLine(line)) break;
+          }
+        }
+        await close();
+      } catch (err) {
+        try {
+          controller.error(err);
+        } catch {
+          /* already closed */
+        }
+        try {
+          await reader.cancel();
+        } catch {
+          /* already closed */
         }
       }
     },
@@ -151,6 +195,6 @@ export async function POST(req: Request) {
   });
 
   return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
   });
-}
+});

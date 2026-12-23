@@ -1,10 +1,8 @@
-import "server-only";
-
-/** Small server-side helpers shared by the API routes. */
+/** Small helpers shared by the Supabase Edge Functions (ported from the former Next.js API routes). */
 
 const buckets = new Map<string, { count: number; reset: number }>();
 
-/** Best-effort in-memory limiter (per server instance). Returns true when the call is allowed. */
+/** Best-effort in-memory limiter (per isolate). Returns true when the call is allowed. */
 export function rateLimit(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   const b = buckets.get(key);
@@ -19,13 +17,19 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
   return b.count <= limit;
 }
 
-export function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  return (fwd ? fwd.split(",")[0] : req.headers.get("x-real-ip") || "local").trim();
+export function env(name: string): string {
+  return (Deno.env.get(name) || "").trim();
 }
 
-export function env(name: string): string {
-  return (process.env[name] || "").trim();
+export function clientIp(req: Request): string {
+  const fwd = req.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0].trim();
+  return (
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-client-ip") ||
+    "unknown"
+  ).trim();
 }
 
 export const BOTS =
@@ -66,8 +70,13 @@ export function device(ua: string): string {
 }
 
 export function place(req: Request): string {
-  const country = req.headers.get("x-vercel-ip-country") || "";
-  let city = req.headers.get("x-vercel-ip-city") || "";
+  const country = (
+    req.headers.get("cf-ipcountry") ||
+    req.headers.get("x-vercel-ip-country") ||
+    req.headers.get("x-country-code") ||
+    ""
+  ).toUpperCase();
+  let city = req.headers.get("cf-ipcity") || req.headers.get("x-vercel-ip-city") || "";
   try {
     city = decodeURIComponent(city);
   } catch {

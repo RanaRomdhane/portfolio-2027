@@ -38,8 +38,12 @@ export function openGuide(tab: "chat" | "tour" = "chat") {
   window.dispatchEvent(new CustomEvent("guide:open", { detail: { tab } }));
 }
 
+import { apiHeaders, apiUrl } from "@/lib/paths";
+
 /** Fire-and-forget engagement ping to Telegram (once per session per event). */
 export function ping(event: "chat" | "tour_start" | "tour_done" | "cv", detail?: string) {
+  const url = apiUrl("ping");
+  if (!url) return;
   try {
     const k = `ping_${event}`;
     if (sessionStorage.getItem(k)) return;
@@ -47,9 +51,9 @@ export function ping(event: "chat" | "tour_start" | "tour_done" | "cv", detail?:
   } catch {
     /* ignore */
   }
-  fetch("/api/ping", {
+  fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: apiHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ event, detail }),
     keepalive: true,
   }).catch(() => {});

@@ -7,6 +7,7 @@ import { getDict, isLocale, locales, pick } from "@/i18n";
 import { tour } from "@/content/tour";
 import cursorTips from "@/generated/cursor.json";
 import { assetOrNull } from "@/lib/assets";
+import { siteUrl } from "@/lib/paths";
 import Cursor from "@/components/Cursor";
 import Guide from "@/components/guide/Guide";
 import Intro, { type IntroSticker } from "@/components/Intro";
@@ -26,8 +27,6 @@ const INTRO_STICKERS: IntroSticker[] = [
 // Hover labels shown next to the cursor (keys match the data-cursor attributes used on the page).
 const CURSOR_LABELS = ["hi", "read", "code", "view", "drag", "verify"];
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
@@ -41,20 +40,26 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const description = fr
     ? "Portfolio de Rana Romdhane, ingénieure IA/ML : recherche en modèles vision-langage, assistants RAG, plateformes ML de bout en bout."
     : "Portfolio of Rana Romdhane, AI/ML engineer: vision-language model research, RAG assistants and end-to-end ML platforms.";
+  const hasOg = !!assetOrNull("/og.jpg");
   return {
-    metadataBase: new URL(SITE),
+    metadataBase: new URL(siteUrl("/")),
     title: { default: title, template: "%s · Rana Romdhane" },
     description,
-    alternates: { canonical: `/${locale}`, languages: { en: "/en", fr: "/fr" } },
+    alternates: {
+      canonical: siteUrl(`/${locale}/`),
+      languages: { en: siteUrl("/en/"), fr: siteUrl("/fr/") },
+    },
     openGraph: {
       title,
       description,
       type: "website",
       locale: fr ? "fr_FR" : "en_US",
       siteName: "Rana Romdhane",
-      images: assetOrNull("/og.jpg") ? ["/og.jpg"] : undefined,
+      url: siteUrl(`/${locale}/`),
+      // Relative on purpose: metadataBase already carries the deployment base path.
+      images: hasOg ? ["/og.jpg"] : undefined,
     },
-    twitter: { card: "summary_large_image", title, description, images: assetOrNull("/og.jpg") ? ["/og.jpg"] : undefined },
+    twitter: { card: "summary_large_image", title, description, images: hasOg ? ["/og.jpg"] : undefined },
   };
 }
 
@@ -85,7 +90,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           role={t.hero.role}
           skip={locale === "fr" ? "Passer" : "Skip"}
           logo={assetOrNull("/brand/logo-name.webp")}
-          stickers={INTRO_STICKERS.filter((s) => assetOrNull(s.src))}
+          stickers={INTRO_STICKERS.flatMap((s) => {
+            const src = assetOrNull(s.src);
+            return src ? [{ ...s, src }] : [];
+          })}
         />
         <Nav locale={locale} t={t.nav} />
         <div id="main">{children}</div>

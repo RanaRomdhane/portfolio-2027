@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withBase } from "@/lib/paths";
 
 /** Friendly 404 inside the site layout (nav, Bun and the cursor stay available). */
 export default function NotFound() {
@@ -6,7 +7,7 @@ export default function NotFound() {
     <main className="section grid min-h-[80dvh] place-items-center !pt-32">
       <div className="container-r max-w-[560px] text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/stickers/bunny-research.webp" alt="" width={160} height={160} className="mx-auto h-40 w-40 object-contain" />
+        <img src={withBase("/stickers/bunny-research.webp")} alt="" width={160} height={160} className="mx-auto h-40 w-40 object-contain" />
         <p className="eyebrow mt-4 justify-center">404</p>
         <h1 className="mt-2 text-[clamp(32px,5vw,48px)]">
           This page hopped <em className="text-rose">away</em>.

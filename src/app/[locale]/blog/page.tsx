@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDict, isLocale } from "@/i18n";
+import { siteUrl } from "@/lib/paths";
 import { listPosts } from "@/lib/posts";
 import BlogList from "@/components/BlogList";
 import { Footer } from "@/components/Sections";
-
-export const revalidate = 600;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/blog">): Promise<Metadata> {
   const { locale } = await params;
   return {
     title: "Blog",
-    alternates: { canonical: `/${locale}/blog`, languages: { en: "/en/blog", fr: "/fr/blog" } },
+    alternates: {
+      canonical: siteUrl(`/${locale}/blog/`),
+      languages: { en: siteUrl("/en/blog/"), fr: siteUrl("/fr/blog/") },
+    },
   };
 }
 

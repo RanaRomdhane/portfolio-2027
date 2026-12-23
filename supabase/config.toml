@@ -1,0 +1,27 @@
+# Supabase project linked to this portfolio (rana-portfolio).
+# Deploy the Edge Functions with:
+#   npx supabase functions deploy --remote=lujiolfhdqvdwnkacvib --use-api --no-verify-jwt
+# All functions are public HTTP endpoints (called from the static browser app); rate limiting,
+# input validation and admin JWT checks (revalidate) are enforced inside each function.
+project_id = "lujiolfhdqvdwnkacvib"
+
+[functions.chat]
+verify_jwt = false
+
+[functions.stt]
+verify_jwt = false
+
+[functions.tts]
+verify_jwt = false
+
+[functions.contact]
+verify_jwt = false
+
+[functions.ping]
+verify_jwt = false
+
+[functions.visit]
+verify_jwt = false
+
+[functions.revalidate]
+verify_jwt = false

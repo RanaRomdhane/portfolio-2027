@@ -44,3 +44,6 @@ next-env.d.ts
 
 # local tooling
 .claude/
+
+# supabase CLI temp files
+supabase/.temp/

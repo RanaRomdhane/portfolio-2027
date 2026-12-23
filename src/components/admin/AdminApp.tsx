@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser, supabaseConfigured } from "@/lib/supabase/client";
+import { withBase } from "@/lib/paths";
 import Editor, { type EditablePost } from "./Editor";
 
 export default function AdminApp({ adminEmail }: { adminEmail: string }) {
@@ -56,7 +57,7 @@ export default function AdminApp({ adminEmail }: { adminEmail: string }) {
     } else {
       const { error } = await sb.auth.signInWithOtp({
         email: email.trim(),
-        options: { emailRedirectTo: `${location.origin}/admin`, shouldCreateUser: false },
+        options: { emailRedirectTo: `${location.origin}${withBase("/admin/")}`, shouldCreateUser: false },
       });
       if (error) setErr(error.message.includes("rate limit") ? "Too many emails sent this hour. Use your password, or try again later." : error.message);
       else setSent(true);
@@ -68,9 +69,9 @@ export default function AdminApp({ adminEmail }: { adminEmail: string }) {
     <main className="min-h-dvh px-4 py-10">
       <div className="mx-auto max-w-[1100px]">
         <header className="mb-8 flex flex-wrap items-center gap-3">
-          <a href="/" className="flex items-center gap-2 no-underline">
+          <a href={withBase("/")} className="flex items-center gap-2 no-underline">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-mark.webp" alt="" width={40} height={40} className="h-10 w-10 object-contain" />
+            <img src={withBase("/brand/logo-mark.webp")} alt="" width={40} height={40} className="h-10 w-10 object-contain" />
             <span className="font-[family-name:var(--font-display)] text-xl font-semibold">Blog admin</span>
           </a>
           {session && (
@@ -89,7 +90,8 @@ export default function AdminApp({ adminEmail }: { adminEmail: string }) {
       <div className="card p-6">
         <h1 className="text-2xl">Supabase isn&apos;t connected yet</h1>
         <p className="mt-2 text-muted">
-          Add <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> and <code>ADMIN_EMAIL</code> to <code>.env.local</code> (and to Vercel), then restart.
+          Add <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> and <code>ADMIN_EMAIL</code> as
+          repository Variables for GitHub Actions (or in <code>.env.local</code>), then rebuild.
         </p>
       </div>,
     );

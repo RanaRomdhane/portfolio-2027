@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Locale } from "@/i18n";
+import { withBase } from "@/lib/paths";
 
 export type PostSummary = {
   id: string;
@@ -34,7 +35,7 @@ export default function PostCard({ post: p, locale, minLabel }: { post: PostSumm
           <img src={p.cover_url} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src="/blog/default-cover.webp" alt="" loading="lazy" className="h-full w-full object-cover" />
+          <img src={withBase("/blog/default-cover.webp")} alt="" loading="lazy" className="h-full w-full object-cover" />
         )}
       </div>
       <div className="flex flex-1 flex-col p-5">

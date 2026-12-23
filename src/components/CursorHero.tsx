@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { withBase } from "@/lib/paths";
 import BunnySvg from "./BunnySvg";
 
 export type SpriteManifest = {
@@ -76,7 +77,7 @@ export default function CursorHero({ manifest, hint, hintTouch, alt }: { manifes
     if (!manifest) return;
     const img = new Image();
     img.decoding = "async";
-    img.src = manifest.src;
+    img.src = withBase(manifest.src);
     const c = canvas.current!;
     const ctx = c.getContext("2d")!;
     const { frameWidth: fw, frameHeight: fh, track, idle, blink: blinkFrames } = manifest;

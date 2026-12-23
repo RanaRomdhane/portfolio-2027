@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { apiHeaders, apiUrl } from "@/lib/paths";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type EditablePost = {
@@ -54,6 +55,13 @@ async function upload(file: File): Promise<string> {
   const { error } = await sb.storage.from("blog").upload(path, file, { cacheControl: "31536000", contentType: file.type });
   if (error) throw error;
   return sb.storage.from("blog").getPublicUrl(path).data.publicUrl;
+}
+
+/** Ask the revalidate Edge Function to rebuild the GitHub Pages site after a post change. */
+async function triggerRebuild(token: string) {
+  const url = apiUrl("revalidate");
+  if (!url) return;
+  await fetch(url, { method: "POST", headers: apiHeaders({ Authorization: `Bearer ${token}` }) }).catch(() => {});
 }
 
 export default function Editor({ initial, session, onDone }: { initial: EditablePost | null; session: Session; onDone: () => void }) {
@@ -153,7 +161,7 @@ export default function Editor({ initial, session, onDone }: { initial: Editable
     try {
       localStorage.removeItem(draftKey);
     } catch {}
-    await fetch("/api/revalidate", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => {});
+    await triggerRebuild(session.access_token);
     setSaving(false);
     onDone();
   }
@@ -164,7 +172,7 @@ export default function Editor({ initial, session, onDone }: { initial: Editable
     if (!confirm(`Delete "${name}" permanently? This can't be undone.`)) return;
     const { error } = await supabaseBrowser().from("posts").delete().eq("id", initial.id);
     if (error) return setMsg(error.message);
-    await fetch("/api/revalidate", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => {});
+    await triggerRebuild(session.access_token);
     onDone();
   }
 

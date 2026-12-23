@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { hasAsset } from "@/lib/assets";
+import { assetOrNull } from "@/lib/assets";
 
 /**
  * An image from /public, or a striped placeholder that says which picture belongs here
@@ -22,10 +22,11 @@ export default function Shot({
   priority?: boolean;
   fit?: "cover" | "contain";
 }) {
-  if (src && hasAsset(src)) {
+  const img = assetOrNull(src);
+  if (img) {
     return (
       <div className={`relative overflow-hidden ${className}`}>
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={fit === "cover" ? "object-cover" : "object-contain"} />
+        <Image src={img} alt={alt} fill sizes={sizes} priority={priority} className={fit === "cover" ? "object-cover" : "object-contain"} />
       </div>
     );
   }

@@ -3,9 +3,7 @@ import { notFound } from "next/navigation";
 import Hero from "@/components/Hero";
 import { About, BlogPreview, CaseStudies, Contact, Education, Experience, Footer, MoreProjects, Research, Skills, Workflow } from "@/components/Sections";
 
-// Re-render at most every 10 minutes (blog preview + GitHub stats). Saving a post revalidates instantly.
-export const revalidate = 600;
-
+// Rendered once at build time (static export for GitHub Pages); blog content is baked at build time too.
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();

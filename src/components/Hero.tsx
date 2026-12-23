@@ -3,6 +3,7 @@ import type { Dict, Locale } from "@/i18n";
 import { pick } from "@/i18n";
 import { profile } from "@/content/profile";
 import { assetOrNull } from "@/lib/assets";
+import { withBase } from "@/lib/paths";
 import CursorHero, { type SpriteManifest } from "./CursorHero";
 import Stickers, { type StickerDef } from "./Stickers";
 import HeroActions from "./HeroActions";
@@ -33,7 +34,7 @@ export default function Hero({ locale, t }: { locale: Locale; t: Dict["hero"] })
             <span aria-hidden className="h-2 w-2 rounded-full bg-rose" /> {t.role}
           </p>
           <p className="lede mt-5 text-[clamp(17px,1.5vw,20px)]">{t.pitch}</p>
-          <HeroActions locale={locale} cv={pick(profile.cv, locale)} t={t} />
+          <HeroActions locale={locale} cv={withBase(pick(profile.cv, locale))} t={t} />
           <p className="mt-6 flex items-center gap-2.5 text-sm font-semibold text-muted">
             <span className="dot-live" aria-hidden /> {t.available}
           </p>

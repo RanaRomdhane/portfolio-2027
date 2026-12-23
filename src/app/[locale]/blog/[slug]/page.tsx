@@ -3,15 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { getDict, isLocale } from "@/i18n";
-import { getPost } from "@/lib/posts";
+import { getDict, isLocale, locales } from "@/i18n";
+import { siteUrl } from "@/lib/paths";
+import { getPost, listPosts } from "@/lib/posts";
 import { localized, minutes } from "@/components/PostCard";
 import { Footer } from "@/components/Sections";
 
-export const revalidate = 600;
-export const dynamicParams = true;
-export function generateStaticParams() {
-  return [];
+/** Published posts are prerendered for both locales at build time (static export). */
+export async function generateStaticParams() {
+  const posts = await listPosts(500);
+  return locales.flatMap((locale) => posts.map((post) => ({ locale, slug: post.slug })));
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/blog/[slug]">): Promise<Metadata> {
@@ -22,7 +23,10 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/blog/[sl
   return {
     title,
     description: excerpt,
-    alternates: { canonical: `/${locale}/blog/${slug}`, languages: { en: `/en/blog/${slug}`, fr: `/fr/blog/${slug}` } },
+    alternates: {
+      canonical: siteUrl(`/${locale}/blog/${slug}/`),
+      languages: { en: siteUrl(`/en/blog/${slug}/`), fr: siteUrl(`/fr/blog/${slug}/`) },
+    },
     openGraph: { title, description: excerpt, type: "article", images: post.cover_url ? [post.cover_url] : undefined },
   };
 }

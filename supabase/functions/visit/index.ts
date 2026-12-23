@@ -1,12 +1,14 @@
-import { BOTS, clean, clientIp, device, place, rateLimit, telegram } from "@/lib/server";
-
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+import { empty, json, preflight } from "../_shared/http.ts";
+import { BOTS, clean, clientIp, device, place, rateLimit, telegram } from "../_shared/server.ts";
 
 /** Quietly tells Rana (on Telegram) that someone opened the portfolio. Nothing is stored. */
-export async function POST(req: Request) {
+Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, { status: 405 });
+
   const ua = req.headers.get("user-agent") || "";
-  if (BOTS.test(ua) || !rateLimit(`visit:${clientIp(req)}`, 3, 3_600_000)) return new Response(null, { status: 204 });
+  if (BOTS.test(ua) || !rateLimit(`visit:${clientIp(req)}`, 3, 3_600_000)) return empty(204);
 
   let body: Record<string, unknown> = {};
   try {
@@ -16,7 +18,7 @@ export async function POST(req: Request) {
   }
   const visits = Number(body.visits) || 1;
   const text = [
-    "🐰 Someone hopped onto your portfolio!",
+    "🐇 Someone hopped onto your portfolio!",
     place(req),
     device(ua),
     `🔗 From: ${clean(body.referrer) || "Direct link"}`,
@@ -28,5 +30,5 @@ export async function POST(req: Request) {
     .filter(Boolean)
     .join("\n");
   await telegram(text);
-  return new Response(null, { status: 204 });
-}
+  return empty(204);
+});
